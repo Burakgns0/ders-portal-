@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ders Portalı — Tek Dosya</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #111827; --card: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --green-bg: rgba(34,197,94,.18); --green-b: #22c55e; --green-t: #86efac;
+      --red-bg: rgba(239,68,68,.18); --red-b: #ef4444; --red-t: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--panel); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
+    .nav-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; }
+    .nav-btn { width: 100%; text-align: left; background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 8px; padding: 9px 12px; cursor: pointer; font-size: .9rem; }
+    .nav-btn:hover { background: var(--card); }
+    .nav-btn.active { background: rgba(56,189,248,.16); border-color: var(--accent); color: #7dd3fc; font-weight: 600; }
+    .stats { margin-top: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: .9rem; display: grid; gap: 4px; }
+    .content { padding: 28px; max-width: 1000px; width: 100%; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 22px; }
+    .topbar h2 { margin: 0; font-size: 1.5rem; }
+    .muted { margin: 4px 0 0; color: var(--muted); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .btn-secondary { background: var(--card); color: var(--text); }
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .hidden { display: none; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .card h3 { margin: 0 0 10px; color: #7dd3fc; font-size: 1.12rem; }
+    .card ul { margin: 8px 0 0; padding-left: 20px; }
+    .card li { margin-bottom: 6px; }
+    .options { display: grid; gap: 10px; margin-top: 12px; }
+    .opt { width: 100%; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; font-size: .95rem; }
+    .opt:hover:not(:disabled) { border-color: var(--accent); }
+    .opt.wrong { background: var(--red-bg); border-color: var(--red-b); color: var(--red-t); font-weight: 600; }
+    .opt.correct { background: var(--green-bg); border-color: var(--green-b); color: var(--green-t); font-weight: 600; }
+    .feedback { margin-top: 12px; padding: 14px 16px; border-radius: 10px; background: rgba(15,23,42,.9); border-left: 4px solid var(--green-b); }
+    .feedback.is-wrong { border-left-color: var(--red-b); }
+    .feedback .ans { font-weight: 700; color: var(--green-t); margin-bottom: 6px; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Ders Portalı</h1>
+        <p>Geniş Özet &amp; Sınav</p>
+      </div>
+      <div>
+        <div class="nav-label">Dersler</div>
+        <div id="course-list" class="nav-list"></div>
+      </div>
+      <div>
+        <div class="nav-label">Başlıklar</div>
+        <div id="topic-list" class="nav-list"></div>
+      </div>
+      <div class="stats">
+        <div>Doğru: <strong id="st-ok">0</strong></div>
+        <div>Yanlış: <strong id="st-bad">0</strong></div>
+        <div>Çözülen: <strong id="st-all">0</strong></div>
+      </div>
+    </aside>
+    <main class="content">
+      <header class="topbar">
+        <div>
+          <h2 id="c-title"></h2>
+          <p id="c-sub" class="muted"></p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-sum" type="button">Geniş Özet</button>
+          <button class="btn btn-secondary" id="btn-quiz" type="button">Sınav Soruları</button>
+          <button class="btn btn-ghost" id="btn-reset" type="button">Sıfırla</button>
+        </div>
+      </header>
+      <section id="sec-sum" class="stack"></section>
+      <section id="sec-quiz" class="stack hidden"></section>
+    </main>
+  </div>
+  <script>
+    const COURSES_DATA = {"courses": [{"id": "bilgisayar-donanimi", "name": "Bilgisayar Donanımı", "subtitle": "Haftalık geniş özetler, IPv4 alıştırmaları ve anında açıklamalı sınav soruları", "topics": [{"id": "temel-kavramlar", "title": "1-2. Hafta: Temel Kavramlar, İkili Sistem ve Birimler", "summary": ["Bilgisayarlar Girdi -> İşleme -> Çıktı döngüsüyle çalışır ve tüm verileri ikili (0/1) sistemde temsil eder.", "1 Byte = 8 bit; depolama birimlerinde ikili karşılık 2^10 = 1024 çarpanıyla ilerler (KB/KiB, MB/MiB, GB/GiB, TB/TiB).", "Donanım fiziksel bileşenleri, yazılım ise donanımı yöneten işletim sistemi ve uygulama katmanlarını ifade eder."], "questions": [{"q": "1 Byte kaç bitten oluşur ve ikili sistemde depolama birimlerinin temel çarpanı nedir?", "options": ["4 bit — 1000", "8 bit — 1024", "16 bit — 512", "32 bit — 2048"], "answerIndex": 1, "explanation": "Standart 1 Byte 8 bittir ve ikili (binary) adresleme/depolama hesaplarında 2^10 = 1024 çarpanı kullanılır."}]}, {"id": "anakart-cpu-bellek", "title": "3-5. Hafta: Anakart, İşlemci, Bellek, Depolama ve G/Ç", "summary": ["Anakart; veri, adres ve kontrol yolları üzerinden CPU, RAM, depolama ve genişleme kartlarını birbirine bağlar.", "CPU çekirdeğinde ALU, Kontrol Birimi ve kaydediciler bulunur; L1/L2/L3 önbellekler gecikmeyi azaltır; Hyper-Threading ve Turbo Boost performansı artırır.", "RAM geçici (uçucu), ROM kalıcı bellektir. NVMe/PCIe SSD'ler SATA sürücülere göre çok daha yüksek bant genişliği sunar.", "BIOS/UEFI açılışta POST işlemini yürütür; ayarları CMOS/RTC pili korur. VGA analog, DVI-D dijital görüntü, HDMI ve DisplayPort ise görüntü ile birlikte ses de taşıyabilir."], "questions": [{"q": "Elektrik kesildiğinde içeriği silinen ve çalışan programların aktif verilerini tutan bellek türü hangisidir?", "options": ["ROM", "RAM", "EEPROM", "BIOS Çipi"], "answerIndex": 1, "explanation": "RAM (Random Access Memory) geçici/uçucu bir bellektir; enerji kesildiğinde üzerindeki veriler silinir."}, {"q": "RAID 0 yapısının temel özelliği aşağıdakilerden hangisidir?", "options": ["Disk aynalama ile yüksek yedeklilik sağlar", "Verileri şeritlenerek (striping) okuma/yazma hızını artırır, yedeklilik sunmaz", "Yalnızca tek diskle çalışır", "Eşlik (parity) diski zorunludur"], "answerIndex": 1, "explanation": "RAID 0 striping kullanır; performansı artırır ancak tek bir diskin bozulması tüm dizide veri kaybına yol açar."}]}, {"id": "ag-ve-ipv4", "title": "6. Hafta & IPv4: Ağ Cihazları, OSI ve Adresleme", "summary": ["Hub fiziksel katmanda sinyali tekrarlar, Switch MAC tablosuna göre çerçeve iletir, Router ise IP ağları arasında yönlendirme yapar.", "IPv4 sınıf tablosunda A (1-126 / 255.0.0.0), B (128-191 / 255.255.0.0) ve C (192-223 / 255.255.255.0) aralıkları temel alınır.", "Özel IP blokları (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) yerel ağlarda kullanılır; APIPA ise 169.254.0.0/16 aralığındadır."], "questions": [{"q": "131.107.20.4 IPv4 adresinin sınıfı ve varsayılan alt ağ maskesi nedir?", "options": ["A Sınıfı — 255.0.0.0", "B Sınıfı — 255.255.0.0", "C Sınıfı — 255.255.255.0", "D Sınıfı — 240.0.0.0"], "answerIndex": 1, "explanation": "İlk okteti 128-191 aralığında olan 131.107.20.4 bir B Sınıfı adrestir ve varsayılan maskesi 255.255.0.0'dır."}, {"q": "208.234.23.4 IPv4 adresinin ağ numarası ve broadcast adresi nedir?", "options": ["208.234.0.0 / 208.234.255.255", "208.234.23.0 / 208.234.23.255", "208.0.0.0 / 208.255.255.255", "208.234.23.1 / 208.234.23.254"], "answerIndex": 1, "explanation": "C Sınıfı (255.255.255.0) ağlarda ilk üç oktet ağ kimliğidir; ağ numarası 208.234.23.0, broadcast adresi 208.234.23.255'tir."}]}]}, {"id": "ag-teknolojileri", "name": "Ağ Teknolojileri", "subtitle": "Katmanlar, yönlendirme ve temel ağ soruları", "topics": [{"id": "osi-giris", "title": "OSI Modeli ve Temel Kavramlar", "summary": ["OSI 7 katmanlı modelde Fiziksel (L1) kablo/sinyal, Veri Bağı (L2) MAC/Switch, Ağ (L3) IP/Router işlevlerini üstlenir.", "Bu ders bölümüne HTML içindeki COURSES_DATA dizisine yeni konu ve soru ekleyerek devam edebilirsiniz."], "questions": [{"q": "Katman 3 (Ağ Katmanı) temel görevi nedir?", "options": ["Fiziksel kablo voltajını belirlemek", "Mantıksal IP adresleme ve paket yönlendirme (routing)", "Kullanıcı arayüzü şifreleme", "MAC adresi öğrenme"], "answerIndex": 1, "explanation": "Ağ katmanı (Layer 3) uçtan uca paket yönlendirme ve mantıksal adreslemeden sorumludur."}]}]}]};
+    let courseId = COURSES_DATA.courses[0].id;
+    let topicId = COURSES_DATA.courses[0].topics[0].id;
+    let mode = "sum";
+    const answers = {};
+    let stats = { ok: 0, bad: 0, all: 0 };
+
+    const curCourse = () => COURSES_DATA.courses.find(c => c.id === courseId) || COURSES_DATA.courses[0];
+    const curTopic = () => curCourse().topics.find(t => t.id === topicId) || curCourse().topics[0];
+
+    function renderNav() {
+      const c = curCourse();
+      document.getElementById("course-list").innerHTML = COURSES_DATA.courses.map(x =>
+        `<button class="nav-btn ${x.id === courseId ? "active" : ""}" onclick="pickCourse('${x.id}')">${x.name}</button>`
+      ).join("");
+      document.getElementById("topic-list").innerHTML = c.topics.map(t =>
+        `<button class="nav-btn ${t.id === topicId ? "active" : ""}" onclick="pickTopic('${t.id}')">${t.title}</button>`
+      ).join("");
+    }
+
+    function pickCourse(id) { courseId = id; topicId = curCourse().topics[0].id; render(); }
+    function pickTopic(id) { topicId = id; render(); }
+
+    function renderSum() {
+      const t = curTopic();
+      document.getElementById("sec-sum").innerHTML = `
+        <article class="card">
+          <h3>${t.title} — Geniş Özet</h3>
+          <ul>${t.summary.map(s => `<li>${s}</li>`).join("")}</ul>
+        </article>`;
+    }
+
+    function renderQuiz() {
+      const c = curCourse(), t = curTopic();
+      document.getElementById("sec-quiz").innerHTML = t.questions.map((q, i) => {
+        const key = `${c.id}:${t.id}:${i}`;
+        const chosen = answers[key];
+        const done = chosen !== undefined;
+        const ok = chosen === q.answerIndex;
+        const opts = q.options.map((op, oi) => {
+          let cls = "opt";
+          if (done) {
+            if (oi === q.answerIndex) cls += " correct";
+            else if (oi === chosen && !ok) cls += " wrong";
+          }
+          return `<button class="${cls}" ${done ? "disabled" : ""} onclick="answerQ(${i},${oi})">${String.fromCharCode(65+oi)}. ${op}</button>`;
+        }).join("");
+        const fb = done ? `
+          <div class="feedback ${ok ? "" : "is-wrong"}">
+            <div class="ans">Doğru Cevap: ${String.fromCharCode(65+q.answerIndex)}. ${q.options[q.answerIndex]}</div>
+            <div><strong>Neden doğru?</strong> ${q.explanation}</div>
+          </div>` : "";
+        return `<article class="card"><h3>Soru ${i+1}</h3><p>${q.q}</p><div class="options">${opts}</div>${fb}</article>`;
+      }).join("");
+    }
+
+    function answerQ(qi, oi) {
+      const c = curCourse(), t = curTopic(), key = `${c.id}:${t.id}:${qi}`;
+      if (answers[key] !== undefined) return;
+      answers[key] = oi;
+      stats.all += 1;
+      if (oi === t.questions[qi].answerIndex) stats.ok += 1;
+      else stats.bad += 1;
+      updateStats();
+      renderQuiz();
+    }
+
+    function updateStats() {
+      document.getElementById("st-ok").textContent = stats.ok;
+      document.getElementById("st-bad").textContent = stats.bad;
+      document.getElementById("st-all").textContent = stats.all;
+    }
+
+    function render() {
+      const c = curCourse();
+      document.getElementById("c-title").textContent = c.name;
+      document.getElementById("c-sub").textContent = c.subtitle;
+      renderNav();
+      updateStats();
+      const sumEl = document.getElementById("sec-sum"), quizEl = document.getElementById("sec-quiz");
+      if (mode === "sum") { sumEl.classList.remove("hidden"); quizEl.classList.add("hidden"); renderSum(); }
+      else { sumEl.classList.add("hidden"); quizEl.classList.remove("hidden"); renderQuiz(); }
+    }
+
+    document.getElementById("btn-sum").onclick = () => { mode = "sum"; render(); };
+    document.getElementById("btn-quiz").onclick = () => { mode = "quiz"; render(); };
+    document.getElementById("btn-reset").onclick = () => {
+      Object.keys(answers).forEach(k => delete answers[k]);
+      stats = { ok: 0, bad: 0, all: 0 };
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>
